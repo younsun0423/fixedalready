@@ -121,6 +121,8 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
 .side button{width:48px;height:48px;min-height:48px;padding:0;font-size:20px;border-radius:50%;background:rgba(28,46,43,.94);box-shadow:0 2px 8px rgba(0,0,0,.45)}
 .side button.on{background:var(--acc);color:#111}
 #pbtn{font-size:12px!important}
+.side.collapsed button:not(#sidetg){display:none!important}
+#sidetg{font-size:18px}
 #clrsel{font-size:11px!important;line-height:1.15!important;background:rgba(58,36,34,.95)!important}
 /* 資訊框 */
 #info{border-radius:14px;box-shadow:0 -4px 18px rgba(0,0,0,.45)}
@@ -171,7 +173,8 @@ details.adv .syncrow{margin-top:6px}
   <div id="results"></div>
 </div>
 
-<div class="side">
+<div class="side collapsed" id="side">
+  <button id="sidetg" title="展開／收摺工具列" aria-label="展開或收摺工具列">☰</button>
   <button id="loc" title="我的位置" aria-label="我的位置">◎</button>
   <button id="base" title="切換底圖" aria-label="切換底圖">🛰</button>
   <button id="pbtn" title="疊加國土測繪中心 段籍圖層" aria-label="段籍">段籍</button>
@@ -713,6 +716,14 @@ $('#renok').onclick=()=>{
 };
 /** 開啟「設定與同步」並展開 KML 匯入區 */
 function openKml(){$('#spanel').style.display='flex';$('#kmlsec').open=true}
+/** 右側工具列收摺：預設收起，只留 ☰ 鈕；狀態會記住 */
+(function(){
+  const side=$('#side'),tg=$('#sidetg');
+  const set=open=>{side.classList.toggle('collapsed',!open);tg.textContent=open?'✕':'☰';tg.classList.toggle('on',open);try{localStorage.setItem('sideOpen',open?'1':'0')}catch(e){}};
+  let o=false;try{o=localStorage.getItem('sideOpen')==='1'}catch(e){}
+  set(o);
+  tg.onclick=()=>set(side.classList.contains('collapsed'));
+})();
 function toggleDock(id){
   const el=$(id),open=el.style.display==='flex';
   $('#spanel').style.display='none';
