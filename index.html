@@ -268,8 +268,9 @@ details.adv .syncrow{margin-top:6px}
     <div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap"><button id="pick" class="on">選擇檔案</button><button id="clr">清除本機資料</button></div>
     <div id="pend" style="display:none"><h3>待匯入（按「確認匯入」才會加入）</h3><div id="plist"></div>
       <div style="display:flex;gap:6px;margin:8px 0"><button id="ok" class="on">確認匯入</button><button id="pcancel">全部取消</button></div></div>
-    <h3>已匯入的檔案</h3>
-    <div id="files"></div>
+    <details class="adv" id="filesec"><summary>已匯入的檔案</summary>
+      <div id="files"></div>
+    </details>
     <p id="msg"></p>
   </details>
   <details style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
@@ -663,6 +664,7 @@ async function delFile(n){
 }
 function refresh(){
   let all=[];const box=$('#files');box.innerHTML='';
+  $('#filesec>summary').textContent=`已匯入的檔案（${Object.keys(files).filter(k=>!k.startsWith('__')).length}）`;
   try{ren=JSON.parse(files.__renames||'{}')}catch(e){ren={}}
   try{delMap=JSON.parse(files.__deleted||'{}')}catch(e){delMap={}}
   for(const [n,t] of Object.entries(files)){
