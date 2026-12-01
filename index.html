@@ -139,8 +139,21 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
 .case-card .acts button{flex:1 1 0;min-width:52px;min-height:38px;padding:6px 8px;font-size:13px}
 .fr button{min-height:34px;padding:4px 12px;font-size:13px}
 .form-actions button{flex:1 1 0;min-width:96px}
-#cexpJson,#cexpPt,#cexpAll,#cimp,#cclr{flex:1 1 150px;white-space:normal}
 #cfsave,#set_save,#ok{font-size:16px}
+.syncrow{display:flex;gap:8px;flex-wrap:wrap}
+.syncrow button{flex:1 1 140px;white-space:normal}
+#syncMsg{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#0f1a18;border:1px solid var(--line);color:var(--ink);font-size:13px}
+#syncMsg.er{color:#ff8a80;border-color:var(--danger-line)}
+#panel,#spanel{inset:auto;left:8px;right:64px;top:calc(env(safe-area-inset-top,0px) + 112px);max-width:540px;background:none;padding:0;align-items:flex-start;justify-content:flex-start;position:absolute;z-index:1001;display:none}
+#panel .box,#spanel .box{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:14px;width:100%;max-height:calc(100vh - 130px - env(safe-area-inset-top,0px));overflow:auto;box-shadow:0 6px 22px rgba(0,0,0,.5)}
+#spanel h2{margin:0 0 8px;font-size:18px}
+#spanel h3{margin:12px 0 4px;font-size:15px}
+#spanel p{color:var(--mute);font-size:14px;margin:6px 0}
+#spanel .sm{margin:0;padding:0 0 4px}
+button.armed,#del.armed,#clr.armed,#cclr.armed,.cdel.armed,.fr button.armed{background:#8a2f28!important;color:#fff!important;border-color:#ff8a7e!important}
+details.adv{margin-top:10px}
+details.adv>summary{cursor:pointer;font-size:13px;color:var(--mute);padding:4px 0}
+details.adv .syncrow{margin-top:6px}
 </style>
 </head>
 <body>
@@ -151,9 +164,9 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
   <div class="row">
     <input id="q" type="search" placeholder="搜尋地號或圖根點，例如 123-4" autocomplete="off">
     <button id="qbtn">查詢</button>
-    <button id="imp">匯入</button>
   </div>
   <div class="row" style="margin-top:6px"><select id="sec" aria-label="地段"><option value="">全部地段</option></select><button id="ren">✎ 編輯</button><button id="del">刪除</button></div>
+  <div class="row" id="renrow" style="margin-top:6px;display:none"><input id="rennm" type="text" placeholder="新的地段名稱（留空＝還原原名）"><button id="renok" class="on">確定</button><button id="rencancel">取消</button></div>
  </div>
   <div id="results"></div>
 </div>
@@ -164,6 +177,7 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
   <button id="pbtn" title="疊加國土測繪中心 段籍圖層" aria-label="段籍">段籍</button>
   <button id="clrsel" style="display:none;font-size:11px;line-height:1.15;color:#ff9a8f;border-color:#ff5a4d">清除</button>
   <button id="casebtn" title="案件日曆" aria-label="案件日曆">📅</button>
+  <button id="setbtn" title="預設設定與資料同步" aria-label="設定與同步">⚙</button>
   <button id="zin" aria-label="放大">＋</button>
   <button id="zout" aria-label="縮小">－</button>
 </div>
@@ -172,26 +186,13 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
 <div id="info" class="mini"><button id="ixt" aria-label="展開或收摺">展開</button><button id="x" aria-label="關閉">✕</button><div id="ib"></div></div>
 
 <!-- 匯入面板 -->
-<div id="panel"><div class="box">
-  <h2>匯入 KML 檔</h2>
-  <p>可一次選多個檔，也可直接選 .zip 資料包。選好後會先列在「待匯入」，確認無誤再按「確認匯入」。地段取自屬性欄位（如「地段」「段名」），沒有的話取 KML 資料夾名稱，再沒有就用檔名。含「點」的歸為圖根點，含「面／線」的歸為地籍圖。資料只存在這支手機／電腦的瀏覽器裡，不會上傳。</p>
-  <input id="file" type="file" multiple hidden>
-  <div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap"><button id="pick" class="on">選擇檔案</button><button id="close">關閉</button></div>
-  <div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap"><button id="pack">打包成單一檔案</button><button id="clr">清除本機資料</button></div>
-  <div id="pend" style="display:none"><h3>待匯入（按「確認匯入」才會加入）</h3><div id="plist"></div>
-    <div style="display:flex;gap:6px;margin:8px 0"><button id="ok" class="on">確認匯入</button><button id="pcancel">全部取消</button></div></div>
-  <h3>已匯入的檔案</h3>
-  <div id="files"></div>
-  <p id="msg"></p>
-</div></div>
-
 <!-- 案件日曆面板 -->
 <div id="cpanel"><div class="box">
   <div class="cal-head">
     <h2 style="margin:0">案件日曆</h2>
     <button id="cclose">關閉</button>
   </div>
-  <p style="margin-top:0">記錄每日案件類型、地段地號、申請人、位置。可匯出 JSON 分享給組員，或整包匯入。</p>
+  <p style="margin-top:0">記錄每日案件類型、地段地號、申請人、位置。預設設定與資料同步請按右側的 ⚙。</p>
 
   <div class="cal-head">
     <button id="cprev">‹</button>
@@ -255,7 +256,23 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
     </div>
   </div>
 
-  <details style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+</div></div>
+
+<!-- 設定與同步（右側 ⚙ 開啟；不遮蔽地圖） -->
+<div id="spanel"><div class="box">
+  <div class="cal-head"><h2 style="margin:0">設定與同步</h2><button id="sclose">關閉</button></div>
+  <details id="kmlsec" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+    <summary style="cursor:pointer;font-size:15px;font-weight:700;padding:4px 0">匯入 KML 檔（地圖資料）</summary>
+    <p>可一次選多個 .kml 檔。選好後會先列在「待匯入」，確認無誤再按「確認匯入」。地段取自屬性欄位（如「地段」「段名」），沒有的話取 KML 資料夾名稱，再沒有就用檔名。含「點」的歸為圖根點，含「面／線」的歸為地籍圖。資料只存在這支手機／電腦的瀏覽器裡，不會上傳。</p>
+    <input id="file" type="file" multiple hidden>
+    <div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap"><button id="pick" class="on">選擇檔案</button><button id="clr">清除本機資料</button></div>
+    <div id="pend" style="display:none"><h3>待匯入（按「確認匯入」才會加入）</h3><div id="plist"></div>
+      <div style="display:flex;gap:6px;margin:8px 0"><button id="ok" class="on">確認匯入</button><button id="pcancel">全部取消</button></div></div>
+    <h3>已匯入的檔案</h3>
+    <div id="files"></div>
+    <p id="msg"></p>
+  </details>
+  <details style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
     <summary style="cursor:pointer;font-size:15px;font-weight:700;padding:4px 0">預設設定</summary>
     <p>新增案件時自動帶入預設時段與測量員。測量員名單會出現在下拉選單。</p>
     <div class="form-row">
@@ -276,17 +293,19 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
     </div>
   </details>
 
-  <details style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
-    <summary style="cursor:pointer;font-size:15px;font-weight:700;padding:4px 0">分享給組員</summary>
-    <p>按「匯出案件 JSON」把全部案件存成 .json 檔傳給組員，他們按「匯入」就會把你的案件加進自己的日曆（只新增或更新，不會蓋掉他們原有的案件）。同一個「匯入」按鈕也可以匯入完整資料包（含地圖資料）和舊的 CSV、ICS 檔。</p>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <button id="cexpJson" class="on">匯出案件 JSON</button>
-      <button id="cexpPt">匯出圖根現況</button>
-      <button id="cexpAll">匯出完整資料包</button>
-      <button id="cimp">匯入（案件／圖根現況／完整資料包）</button>
-      <button id="cclr" style="color:#ff9a8f">清除所有案件</button>
-    </div>
-    <input id="cfile" type="file" accept=".json,.csv,.txt,.ics" hidden>
+  <details style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+    <summary style="cursor:pointer;font-size:15px;font-weight:700;padding:4px 0">資料同步（匯出／匯入）</summary>
+    <p>「匯出」會把案件和圖根現況存成一個 .json 檔，傳給組員後按「匯入」就會合併進他們的系統，不會蓋掉原有資料。從 LINE 下載的檔案若被改了副檔名（例如變成 .txt）也能匯入，系統會依內容判斷。匯入也可以直接選地圖檔（KML）。</p>
+    <div class="syncrow"><button id="cexpJson" class="on">📤 匯出</button><button id="cimp">📥 匯入</button></div>
+    <p id="syncMsg" class="sm" style="display:none;white-space:pre-line"></p>
+    <details class="adv"><summary>進階</summary>
+      <div class="syncrow">
+        <button id="cexpTxt">匯出為 .txt（LINE 擋 .json 時用）</button>
+        <button id="cexpAll">完整備份（含地圖資料）</button>
+        <button id="cclr">清除所有案件</button>
+      </div>
+    </details>
+    <input id="cfile" type="file" multiple hidden>
   </details>
 </div></div>
 
@@ -595,7 +614,7 @@ function dist(){
   e.textContent='距離目前位置約 '+(m>=1000?(m/1000).toFixed(2)+' 公里':m.toFixed(1)+' 公尺');
 }
 $('#loc').onclick=()=>{
-  if(!navigator.geolocation){alert('此瀏覽器不支援定位');return}
+  if(!navigator.geolocation){toast('此瀏覽器不支援定位');return}
   if(wid!==null){ if(last)map.setView(last,Math.max(map.getZoom(),19));return}
   $('#loc').classList.add('on');
   wid=navigator.geolocation.watchPosition(p=>{
@@ -617,7 +636,7 @@ $('#loc').onclick=()=>{
     ea.style.color=av.acc<=5?'#4cc9a0':av.acc<=15?'#ffd23f':'#ff6b6b';
     $('#me').style.display='block';
     dist();
-  },err=>{alert('無法取得位置：'+err.message+'\n（需使用 https 網址並允許定位權限）');navigator.geolocation.clearWatch(wid);wid=null;$('#loc').classList.remove('on')},
+  },err=>{toast('無法取得位置：'+err.message+'（需使用 https 網址並允許定位權限）',5000);navigator.geolocation.clearWatch(wid);wid=null;$('#loc').classList.remove('on')},
   {enableHighAccuracy:true,maximumAge:0,timeout:30000});
 };
 
@@ -634,11 +653,10 @@ function putFile(k,t){files[k]=t;dbSet(k,t);
 function fileRow(box,n,txt){
   const d=document.createElement('div');d.className='fr';
   const sp=document.createElement('span');sp.style.cssText='flex:1;min-width:0;word-break:break-all';sp.textContent=txt;
-  const b=document.createElement('button');b.textContent='刪除';b.onclick=()=>delFile(n);
+  const b=document.createElement('button');b.textContent='刪除';b.onclick=()=>tapConfirm(b,`再按一次，刪除已匯入的檔案「${n}」`,()=>delFile(n));
   d.appendChild(sp);d.appendChild(b);box.appendChild(d)}
 async function dbDel(k){try{const d=await idb();d.transaction('f','readwrite').objectStore('f').delete(k)}catch(e){}}
 async function delFile(n){
-  if(!confirm(`刪除已匯入的檔案「${n}」？`))return;
   delete files[n];delete PC[n];await dbDel(n);
   clearSel();sel=null;$('#info').style.display='none';adj();
   refresh();toast(`已刪除檔案「${n}」`);
@@ -657,13 +675,14 @@ function refresh(){
   build(all);
 }
 $('#del').onclick=()=>{
-  const cur=$('#sec').value;if(!cur){alert('請先在下拉選單選一個要刪除的地段');return}
+  const cur=$('#sec').value;if(!cur){toast('請先在下拉選單選一個要刪除的地段');return}
   const n=items.filter(i=>i.kind==='c'&&i.sec===cur).length;
-  if(!confirm(`刪除地段「${cur}」及其 ${n} 筆地號？\n（圖根點不受影響，之後重新匯入該檔案可以恢復）`))return;
-  items.forEach(i=>{if(i.kind==='c'&&i.sec===cur){const a=delMap[i.file]=delMap[i.file]||[];if(!a.includes(i.sec0))a.push(i.sec0)}});
-  files.__deleted=JSON.stringify(delMap);dbSet('__deleted',files.__deleted);
-  clearSel();sel=null;$('#info').style.display='none';adj();
-  $('#sec').value='';refresh();toast(`已刪除地段「${cur}」`);
+  tapConfirm($('#del'),`再按一次，刪除地段「${cur}」及其 ${n} 筆地號（圖根點不受影響）`,()=>{
+    items.forEach(i=>{if(i.kind==='c'&&i.sec===cur){const a=delMap[i.file]=delMap[i.file]||[];if(!a.includes(i.sec0))a.push(i.sec0)}});
+    files.__deleted=JSON.stringify(delMap);dbSet('__deleted',files.__deleted);
+    clearSel();sel=null;$('#info').style.display='none';adj();
+    $('#sec').value='';refresh();toast(`已刪除地段「${cur}」`);
+  });
 };
 $('#qbtn').onclick=()=>{
   clearTimeout(qt);const v=$('#q').value;if(!v.trim()){$('#q').focus();return}
@@ -671,45 +690,42 @@ $('#qbtn').onclick=()=>{
   if(r.length===1){select(r[0],true);res.style.display='none';$('#q').blur()}else doSearch(v);
 };
 $('#ren').onclick=()=>{
-  const cur=$('#sec').value;if(!cur){alert('請先在下拉選單選一個要改名的地段');return}
-  const nn=prompt(`編輯地段名稱，將「${cur}」改為：\n（不可與其他地段同名；留空則還原成原名）`,cur);
-  if(nn===null)return;const v=nn.trim();
-  if(v&&v!==cur&&items.some(i=>i.kind==='c'&&i.sec===v)){alert('地段名稱「'+v+'」已存在，不能重複（也不會合併）。請改用其他名稱。');return}
+  const cur=$('#sec').value;if(!cur){toast('請先在下拉選單選一個要改名的地段');return}
+  const r=$('#renrow');
+  if(r.style.display==='flex'){r.style.display='none';return}
+  r.style.display='flex';$('#rennm').value=cur;$('#rennm').focus();$('#rennm').select();
+};
+$('#rencancel').onclick=()=>{$('#renrow').style.display='none'};
+$('#rennm').onkeydown=e=>{if(e.key==='Enter')$('#renok').click();else if(e.key==='Escape')$('#rencancel').click()};
+$('#renok').onclick=()=>{
+  const cur=$('#sec').value;
+  if(!cur){$('#renrow').style.display='none';return}
+  const v=$('#rennm').value.trim();
+  if(v&&v!==cur&&items.some(i=>i.kind==='c'&&i.sec===v)){toast('地段名稱「'+v+'」已存在，不能重複。請改用其他名稱。',4500);return}
   items.forEach(it=>{if(it.kind==='c'&&it.sec===cur){if(!v||v===it.sec0)delete ren[it.sec0];else ren[it.sec0]=v}});
   files.__renames=JSON.stringify(ren);dbSet('__renames',files.__renames);
   refresh();
   const keep=v||items.find(i=>i.kind==='c'&&i.sec0===cur)?.sec||'';
   if([...$('#sec').options].some(o=>o.value===keep))$('#sec').value=keep;
-  applySec(true);toast(`地段已改名為「${keep||cur}」`);
+  applySec(true);$('#renrow').style.display='none';toast(`地段已改名為「${keep||cur}」`);
 };
-$('#pack').onclick=()=>{
-  if(!Object.keys(files).length){toast('還沒有資料可以打包');return}
-  const d=new Date(),z=n=>String(n).padStart(2,'0');
-  const name=`地籍資料包_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}.txt`;
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({bundle:1,files,cases})],{type:'text/plain'}));
-  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-  toast(`已打包 ${Object.keys(files).filter(k=>!k.startsWith('__')).length} 個檔案 + 案件：${name}`);
-};
-$('#imp').onclick=()=>$('#panel').style.display='flex';
-$('#close').onclick=()=>$('#panel').style.display='none';
-$('#pick').onclick=()=>$('#file').click();
-async function unzip(file){
-  const b=new Uint8Array(await file.arrayBuffer()),dv=new DataView(b.buffer);
-  let e=b.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
-  if(e<0)throw new Error('不是有效的 zip');
-  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];
-  for(let i=0;i<n;i++){
-    const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
-    const name=new TextDecoder().decode(b.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
-    const base=name.split('/').pop();
-    if(!base||base.startsWith('.')||!/\.(kml|xml|txt|json)$/i.test(base))continue;
-    const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true);let d=b.subarray(ds,ds+cs);
-    if(m===8)d=new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
-    else if(m!==0)throw new Error('不支援的壓縮方式');
-    out.push({name:base,text:new TextDecoder().decode(d)});
-  }
-  return out;
+/** 開啟「設定與同步」並展開 KML 匯入區 */
+function openKml(){$('#spanel').style.display='flex';$('#kmlsec').open=true}
+function toggleDock(id){
+  const el=$(id),open=el.style.display==='flex';
+  $('#spanel').style.display='none';
+  if(!open)el.style.display='flex';
 }
+$('#setbtn').onclick=()=>{refreshSettingsUI();toggleDock('#spanel')};
+$('#sclose').onclick=()=>$('#spanel').style.display='none';
+/** 取代瀏覽器確認視窗：第一次按只提示，4 秒內再按一次才執行 */
+function tapConfirm(btn,hint,fn){
+  if(btn._armed){clearTimeout(btn._t);btn._armed=false;btn.textContent=btn._orig;btn.classList.remove('armed');fn();return}
+  btn._orig=btn.textContent;btn._armed=true;btn.textContent='再按一次確認';btn.classList.add('armed');
+  toast(hint,4000);
+  btn._t=setTimeout(()=>{btn._armed=false;btn.textContent=btn._orig;btn.classList.remove('armed')},4000);
+}
+$('#pick').onclick=()=>$('#file').click();
 let pending=[];
 const exists=(n,self)=>(n in files)||pending.some(q=>q!==self&&q.name===n);
 function uniq(n,self){if(!exists(n,self))return n;const m=n.match(/^(.*?)(\.[^.]*)?$/);let i=2,k;do{k=`${m[1]} (${i++})${m[2]||''}`}while(exists(k,self));return k}
@@ -746,7 +762,7 @@ function renderPend(){
       const inp=document.createElement('input');inp.value=stemOf(p.name);inp.placeholder='例如：新生段';
       inp.onchange=()=>{const v=inp.value.trim();if(!v){inp.value=stemOf(p.name);return}
         const nn=v+'.kml';
-        if(nn!==p.name&&exists(nn,p)){alert('已經有檔案使用「'+v+'」這個名稱，請換一個；若是同一地段的新版本，請先在「已匯入的檔案」刪掉舊的。');inp.value=stemOf(p.name);return}
+        if(nn!==p.name&&exists(nn,p)){toast('已經有檔案使用「'+v+'」這個名稱，請換一個；若是新版本請先刪掉舊檔。',4500);inp.value=stemOf(p.name);return}
         delete PC[p.name];p.name=nn;summarize(p);renderPend()};
       r.appendChild(lb);r.appendChild(inp);
     }else{
@@ -762,14 +778,13 @@ function renderPend(){
   $('#pend').style.display=pending.length?'block':'none';
   $('#ok').disabled=!pending.some(p=>!p.err);
 }
-$('#file').onchange=async e=>{
-  const list=[...e.target.files];e.target.value='';
+$('#file').onchange=e=>{const list=[...e.target.files];e.target.value='';handleMapFiles(list)};
+async function handleMapFiles(list){
   toast('讀取檔案中…');await new Promise(r=>setTimeout(r,30));
   let skipped=0,bad=[];
   for(const f of list){
     let ents;
-    if(/\.zip$/i.test(f.name)){try{ents=await unzip(f)}catch(x){bad.push(f.name+'（'+x.message+'）');continue}}
-    else ents=[{name:f.name,text:await f.text()}];
+    ents=[{name:f.name,text:await f.text()}];
     const flat=[];
     for(const en of ents){
       if(en.text.trim()[0]==='{'){try{const o=JSON.parse(en.text),fs=o.files||o;for(const k in fs)flat.push({name:k,text:fs[k]});if(o.cases){mergeCases(o.cases);renderCal();renderCaseList()}}catch(x){bad.push(en.name+'（資料包格式錯誤）')}}
@@ -783,8 +798,7 @@ $('#file').onchange=async e=>{
   }
   renderPend();
   const blocked=pending.filter(p=>p.dup);
-  if(blocked.length)alert('以下地段已匯入過或名稱重複，已阻擋匯入：\n'+blocked.map(p=>'・'+p.name+'：'+p.dup.join('、')).join('\n')+'\n\n若是新版本，請先刪除舊的地段／檔案；若只是同名，請改地段名稱。');
-  toast((pending.length?`已選好 ${pending.length} 個檔案，請確認後按「確認匯入」。`:'沒有可匯入的新檔案。')+(skipped?` 略過 ${skipped} 個已匯入過的相同檔案。`:'')+(bad.length?` 無法讀取：${bad.join('、')}`:''));
+  toast((blocked.length?`有 ${blocked.length} 個檔案因地段重複被阻擋（見下方紅字）。`:'')+(pending.length?`已選好 ${pending.length} 個檔案，請確認後按「確認匯入」。`:'沒有可匯入的新檔案。')+(skipped?` 略過 ${skipped} 個已匯入過的相同檔案。`:'')+(bad.length?` 無法讀取：${bad.join('、')}`:''));
 };
 $('#pcancel').onclick=()=>{pending.forEach(p=>{if(!(p.name in files))delete PC[p.name]});pending=[];renderPend();toast('已取消')};
 $('#ok').onclick=async()=>{
@@ -798,9 +812,9 @@ $('#ok').onclick=async()=>{
   const after=[...new Set(items.filter(i=>i.kind==='c').map(i=>i.sec))].filter(k=>!before.has(k));
   toast(`已匯入 ${okList.length} 個檔案。`+(after.length?`新增地段：${after.join('、')}`:'沒有新增地段名稱（地號可能併入既有地段）。')+`目前共 ${[...new Set(items.filter(i=>i.kind==='c').map(i=>i.sec))].length} 個地段。`);
   // 全部成功就自動關閉匯入視窗；若還有錯誤檔案則保持開啟方便處理
-  if(!pending.length) $('#panel').style.display='none';
+  if(!pending.length) $('#spanel').style.display='none';
 };
-$('#clr').onclick=async()=>{if(confirm('清除已匯入的所有資料？')){files={};await dbClear();savePtSt();refresh();toast('已清除')}};
+$('#clr').onclick=()=>tapConfirm($('#clr'),'再按一次，清除已匯入的所有地圖資料',async()=>{files={};await dbClear();savePtSt();refresh();toast('已清除')});
 
 /* ========== 案件日曆模組 ========== */
 let cases=[]; // {id, date, type, sec, no, name, member, loc, note, created}
@@ -1079,10 +1093,9 @@ function renderCaseList(){
   list.querySelectorAll('.cedit').forEach(b=>b.onclick=()=>{
     const c=cases.find(x=>x.id===b.dataset.id);if(c)openCaseForm(c);
   });
-  list.querySelectorAll('.cdel').forEach(b=>b.onclick=()=>{
-    if(!confirm('確定刪除這個案件？'))return;
+  list.querySelectorAll('.cdel').forEach(b=>b.onclick=()=>tapConfirm(b,'再按一次，刪除這個案件',()=>{
     cases=cases.filter(x=>x.id!==b.dataset.id);saveCases();renderCal();renderCaseList();toast('已刪除');
-  });
+  }));
 }
 
 $('#casebtn').onclick=()=>{
@@ -1090,6 +1103,7 @@ $('#casebtn').onclick=()=>{
   if(calY===undefined){calY=now.getFullYear();calM=now.getMonth();selDate=now.toISOString().slice(0,10)}
   renderCal();renderCaseList();
   refreshSettingsUI();
+  $('#spanel').style.display='none';
   $('#cpanel').style.display='flex';
 };
 $('#cclose').onclick=()=>{$('#cpanel').style.display='none';closeCaseForm()};
@@ -1148,7 +1162,7 @@ $('#cfnav').onclick=()=>{
 };
 $('#cfsave').onclick=()=>{
   const date=$('#cf_date').value;
-  if(!date){alert('請選擇日期');return}
+  if(!date){toast('請選擇日期');return}
   // 儲存前再從地籍確認一次座標（不臆造）
   autoFillLocFromCadastral(false);
   let time=roundTime5($('#cf_time').value);
@@ -1213,39 +1227,24 @@ function download(name,blob){
   setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 /** 案件 JSON：只含案件，檔案小、方便傳送 */
-$('#cexpJson').onclick=async()=>{
-  if(!cases.length){toast('目前沒有案件');return}
+async function exportSync(ext){
+  if(!cases.length&&!Object.keys(ptst).length){toast('目前沒有案件或圖根現況可匯出');return}
   const d=new Date(),z=n=>String(n).padStart(2,'0');
-  const name=`案件_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}.json`;
-  const blob=new Blob([JSON.stringify({caseExport:1,exported:d.toISOString(),cases,ptStatus:ptst},null,2)],{type:'application/json'});
+  const name=`同步檔_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}.${ext}`;
+  const blob=new Blob([JSON.stringify({caseExport:1,exported:d.toISOString(),cases,ptStatus:ptst},null,2)],{type:ext==='txt'?'text/plain':'application/json'});
   // 手機優先開啟系統分享選單（可直接選 LINE 或「存到檔案」），不支援時改為下載
   try{
-    const file=new File([blob],name,{type:'application/json'});
+    const file=new File([blob],name,{type:ext==='txt'?'text/plain':'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
       await navigator.share({files:[file],title:'案件資料'});
-      toast(`已開啟分享（${cases.length} 筆案件）`);return;
+      toast(`已開啟分享（${cases.length} 筆案件、${Object.keys(ptst).length} 點現況）`);return;
     }
   }catch(e){if(e&&e.name==='AbortError')return}
   download(name,blob);
-  toast(`已匯出 ${cases.length} 筆案件（${name}）`);
+  toast(`已匯出 ${cases.length} 筆案件、${Object.keys(ptst).length} 點現況（${name}）`);
 };
-/** 只匯出圖根現況（存在／遺失），不含案件 */
-$('#cexpPt').onclick=async()=>{
-  const n=Object.keys(ptst).length;
-  if(!n){toast('目前沒有任何圖根現況記錄');return}
-  const d=new Date(),z=x=>String(x).padStart(2,'0');
-  const name=`圖根現況_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}.json`;
-  const blob=new Blob([JSON.stringify({ptExport:1,exported:d.toISOString(),ptStatus:ptst},null,2)],{type:'application/json'});
-  try{
-    const file=new File([blob],name,{type:'application/json'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      await navigator.share({files:[file],title:'圖根現況'});
-      toast(`已開啟分享（${n} 個圖根點記錄）`);return;
-    }
-  }catch(e){if(e&&e.name==='AbortError')return}
-  download(name,blob);
-  toast(`已匯出 ${n} 個圖根點現況（${name}）`);
-};
+$('#cexpJson').onclick=()=>exportSync('json');
+$('#cexpTxt').onclick=()=>exportSync('txt');
 /** 合併匯入：同 id 者更新，內容完全相同者略過，其餘新增；不會刪掉原有案件 */
 function mergeCases(list){
   let add=0,upd=0,skip=0;
@@ -1272,9 +1271,13 @@ $('#cexpAll').onclick=()=>{
   toast('已匯出完整資料包（地圖資料 + 案件）');
 };
 $('#cimp').onclick=()=>$('#cfile').click();
-$('#cfile').onchange=async e=>{
-  const f=e.target.files[0];e.target.value='';
-  if(!f)return;
+/** 匯入結果寫在面板內（不跳視窗），多個檔案會逐行累加 */
+function syncNote(t,bad){
+  const m=$('#syncMsg');m.style.display='block';
+  m.textContent=(m.textContent?m.textContent+'\n':'')+t;
+  if(bad)m.classList.add('er');
+}
+async function importSyncFile(f){
   const text=await f.text();
   try{
     if(f.name.endsWith('.csv')||text.startsWith('日期')||text.startsWith('\uFEFF日期')){
@@ -1302,7 +1305,7 @@ $('#cfile').onchange=async e=>{
         }
         n++;
       });
-      saveCases();renderCal();renderCaseList();toast(`已從 CSV 匯入 ${n} 筆案件`);
+      saveCases();renderCal();renderCaseList();syncNote(`✔ ${f.name}：已匯入 ${n} 筆案件`);
     }else if(f.name.endsWith('.ics')||/BEGIN:VCALENDAR/i.test(text)){
       // 解析 ICS 匯入案件
       const unfolded=text.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'');
@@ -1378,7 +1381,7 @@ $('#cfile').onchange=async e=>{
         n++;
       });
       saveCases();renderCal();renderCaseList();
-      toast(n?`已從 ICS 匯入 ${n} 筆案件`:'ICS 中沒有找到可用的事件');
+      syncNote(n?`✔ ${f.name}：已匯入 ${n} 筆案件`:`✖ ${f.name}：沒有找到可用的事件`,!n);
     }else{
       const o=JSON.parse(text);
       let msg='';
@@ -1410,17 +1413,32 @@ $('#cfile').onchange=async e=>{
         if(nf){for(const k of ['__renames','__deleted'])if(fs[k]!==undefined)putFile(k,fs[k])}
         if(nf)msg+=(msg?'；':'：')+`地圖資料 ${nf} 個檔案`;
         if(blocked.length){
-          msg+=(msg?'；':'：')+`已阻擋 ${blocked.length} 個地段重複的檔案`;
-          alert('以下檔案的地段已匯入過或名稱重複，已阻擋匯入：\n'+blocked.join('\n')+'\n\n若是新版本，請先刪除舊的地段／檔案再匯入。');
+          msg+=(msg?'；':'：')+`已阻擋 ${blocked.length} 個地段重複的檔案（${blocked.map(x=>x.replace(/^・/,'')).join('、')}），若是新版本請先刪除舊的地段／檔案`;
         }
         refresh();
       }
       renderCal();renderCaseList();
-      toast('已匯入資料'+msg);
+      syncNote(`✔ ${f.name}：已匯入資料`+msg,false);
     }
-  }catch(err){alert('無法讀取檔案：'+err.message)}
+  }catch(err){syncNote(`✖ ${f.name}：無法讀取（${err.message}）`,true)}
+}
+$('#cfile').onchange=async e=>{
+  const fl=[...e.target.files];e.target.value='';
+  if(!fl.length)return;
+  const m=$('#syncMsg');m.textContent='';m.className='sm';m.style.display='none';
+  // 依「內容」判斷是不是 KML，不看副檔名（LINE 下載後副檔名可能被改）
+  const mapF=[];
+  for(const f of fl){
+    const head=(await f.text()).slice(0,3000);
+    if(/\.kml$/i.test(f.name)||/<kml[\s>]/i.test(head))mapF.push(f);
+  }
+  for(const f of fl.filter(f=>!mapF.includes(f)))await importSyncFile(f);
+  if(mapF.length){ // 地圖檔直接交給匯入地圖流程，不需要另按一個匯入鈕
+    openKml();
+    await handleMapFiles(mapF);
+  }
 };
-$('#cclr').onclick=()=>{if(confirm('確定清除所有案件記錄？')){cases=[];saveCases();renderCal();renderCaseList();toast('已清除所有案件')}};
+$('#cclr').onclick=()=>tapConfirm($('#cclr'),'再按一次，清除所有案件記錄',()=>{cases=[];saveCases();renderCal();renderCaseList();toast('已清除所有案件')});
 
 /* 初始化 */
 (async()=>{
@@ -1431,7 +1449,7 @@ $('#cclr').onclick=()=>{if(confirm('確定清除所有案件記錄？')){cases=[
   loadPtSt();
   loadSettings();
   if(Object.keys(files).filter(k=>!k.startsWith('__')).length)refresh();
-  else $('#panel').style.display='flex';
+  else toast('尚未匯入地圖資料，請按右側 ⚙ 匯入 KML 檔',5000);
 })();
 </script>
 </body>
