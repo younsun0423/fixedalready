@@ -121,6 +121,7 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
 .side button{width:48px;height:48px;min-height:48px;padding:0;font-size:20px;border-radius:50%;background:rgba(28,46,43,.94);box-shadow:0 2px 8px rgba(0,0,0,.45)}
 .side button.on{background:var(--acc);color:#111}
 #pbtn{font-size:12px!important}
+.compass{width:56px;height:56px;margin:0 0 10px 8px!important;pointer-events:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
 .side.collapsed button:not(#sidetg){display:none!important}
 #sidetg{font-size:18px}
 #clrsel{font-size:11px!important;line-height:1.15!important;background:rgba(58,36,34,.95)!important}
@@ -598,6 +599,17 @@ $('#meH').onclick=()=>{const o=$('#me').classList.toggle('open');$('#meT').textC
 $('#x').onclick=()=>{$('#info').style.display='none';adj();sel=null};
 $('#clrsel').onclick=()=>{clearSel();sel=null;$('#info').style.display='none';adj();toast('已清除所選地籍')};
 map.on('click',()=>{res.style.display='none'});
+/* ---------- 指北針（地圖固定正北朝上） ---------- */
+(function(){
+  const c=L.control({position:'bottomleft'});
+  c.onAdd=function(){
+    const d=L.DomUtil.create('div','compass');
+    d.setAttribute('aria-label','指北針：地圖上方為正北');
+    d.innerHTML='<svg viewBox="0 0 56 56" width="56" height="56"><circle cx="28" cy="28" r="26" fill="rgba(15,26,24,.88)" stroke="#2a8cff" stroke-width="2"/><polygon points="28,7 35,28 21,28" fill="#ff5a4d"/><polygon points="28,49 35,28 21,28" fill="#e8f2f0"/><circle cx="28" cy="28" r="3" fill="#0f1a18" stroke="#e8f2f0" stroke-width="1"/><text x="28" y="19" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="sans-serif" stroke="#0f1a18" stroke-width=".6" paint-order="stroke">N</text></svg>';
+    return d;
+  };
+  c.addTo(map);
+})();
 function adj(){const h=$('#info').style.display==='block'?$('#info').offsetHeight+16:0;document.querySelectorAll('.leaflet-bottom').forEach(e=>e.style.bottom=h+'px')}
 function place(){const y=($('#top').getBoundingClientRect().bottom+8)+'px';$('.side').style.top=y;$('#me').style.top=y}
 place();addEventListener('resize',()=>{place();adj()});
