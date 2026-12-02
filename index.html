@@ -121,7 +121,12 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
 .side button{width:48px;height:48px;min-height:48px;padding:0;font-size:20px;border-radius:50%;background:rgba(28,46,43,.94);box-shadow:0 2px 8px rgba(0,0,0,.45)}
 .side button.on{background:var(--acc);color:#111}
 #pbtn{font-size:12px!important}
-.compass{width:56px;height:56px;margin:0 0 10px 8px!important;pointer-events:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
+.compass{width:64px;margin:0 0 10px 8px!important;text-align:center;cursor:pointer;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55));-webkit-tap-highlight-color:transparent;user-select:none}
+.compass .cp-wrap{position:relative;width:56px;height:56px;margin:0 auto}
+.compass .cp-dial{width:56px;height:56px;transition:transform .12s linear}
+.compass .cp-fix{position:absolute;left:50%;top:-6px;margin-left:-5px;border:5px solid transparent;border-bottom:8px solid #ffd23f;border-top:0}
+.compass .cp-txt{margin-top:3px;font-size:11px;line-height:1.2;color:#e8f2f0;background:rgba(15,26,24,.88);border:1px solid #2a8cff;border-radius:6px;padding:2px 4px;white-space:nowrap}
+.compass.on .cp-txt{border-color:var(--acc);color:var(--acc)}
 .side.collapsed button:not(#sidetg){display:none!important}
 #sidetg{font-size:18px}
 #clrsel{font-size:11px!important;line-height:1.15!important;background:rgba(58,36,34,.95)!important}
@@ -599,14 +604,56 @@ $('#meH').onclick=()=>{const o=$('#me').classList.toggle('open');$('#meT').textC
 $('#x').onclick=()=>{$('#info').style.display='none';adj();sel=null};
 $('#clrsel').onclick=()=>{clearSel();sel=null;$('#info').style.display='none';adj();toast('已清除所選地籍')};
 map.on('click',()=>{res.style.display='none'});
-/* ---------- 指北針（地圖固定正北朝上） ---------- */
+/* ---------- 指北針：跟著手機方向轉，指出真正的北方 ---------- */
 (function(){
+  const NAMES=['北','東北','東','東南','南','西南','西','西北'];
+  let on=false,hd=null,sx=0,sy=0,raf=0,dial,txt,box;
+  const angle=()=>((screen.orientation&&screen.orientation.angle)||window.orientation||0);
+  function paint(){
+    raf=0;if(hd==null)return;
+    dial.style.transform=`rotate(${-hd}deg)`;
+    const i=Math.round(hd/45)%8;
+    txt.textContent=`面向${NAMES[i]} ${Math.round(hd)}°`;
+  }
+  function onOri(e){
+    let h=null;
+    if(typeof e.webkitCompassHeading==='number')h=e.webkitCompassHeading+angle(); // iOS
+    else if(e.absolute&&e.alpha!=null)h=360-e.alpha+angle();                         // Android
+    else if(e.type==='deviceorientationabsolute'&&e.alpha!=null)h=360-e.alpha+angle();
+    if(h==null||isNaN(h))return;
+    // 角度平滑（用向量平均，避免 359°→1° 跳動）
+    const r=h*Math.PI/180;sx=sx*.7+Math.cos(r)*.3;sy=sy*.7+Math.sin(r)*.3;
+    hd=((Math.atan2(sy,sx)*180/Math.PI)%360+360)%360;
+    if(!raf)raf=requestAnimationFrame(paint);
+  }
+  function stop(){
+    on=false;hd=null;sx=sy=0;
+    window.removeEventListener('deviceorientationabsolute',onOri,true);
+    window.removeEventListener('deviceorientation',onOri,true);
+    box.classList.remove('on');dial.style.transform='';txt.textContent='點一下啟用';
+  }
+  async function start(){
+    try{
+      if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+        const r=await DeviceOrientationEvent.requestPermission(); // iOS 需使用者按一下授權
+        if(r!=='granted'){toast('未允許方向感測器，無法使用指北針',4000);return}
+      }
+    }catch(err){toast('無法啟用方向感測器：'+err.message,4000);return}
+    if(!window.isSecureContext||typeof DeviceOrientationEvent==='undefined'){toast('此環境不支援方向感測器（需用 https 網址開啟）',4500);return}
+    on=true;sx=sy=0;hd=null;box.classList.add('on');txt.textContent='校正中…';
+    if('ondeviceorientationabsolute' in window)window.addEventListener('deviceorientationabsolute',onOri,true);
+    else window.addEventListener('deviceorientation',onOri,true);
+    setTimeout(()=>{if(on&&hd==null){toast('沒有收到方向資料，請確認手機有電子羅盤並已允許權限',4500);stop()}},2500);
+  }
   const c=L.control({position:'bottomleft'});
   c.onAdd=function(){
-    const d=L.DomUtil.create('div','compass');
-    d.setAttribute('aria-label','指北針：地圖上方為正北');
-    d.innerHTML='<svg viewBox="0 0 56 56" width="56" height="56"><circle cx="28" cy="28" r="26" fill="rgba(15,26,24,.88)" stroke="#2a8cff" stroke-width="2"/><polygon points="28,7 35,28 21,28" fill="#ff5a4d"/><polygon points="28,49 35,28 21,28" fill="#e8f2f0"/><circle cx="28" cy="28" r="3" fill="#0f1a18" stroke="#e8f2f0" stroke-width="1"/><text x="28" y="19" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="sans-serif" stroke="#0f1a18" stroke-width=".6" paint-order="stroke">N</text></svg>';
-    return d;
+    box=L.DomUtil.create('div','compass');
+    box.setAttribute('aria-label','指北針：點一下開啟，箭頭 N 會指向正北');
+    box.innerHTML='<div class="cp-wrap"><div class="cp-dial"><svg viewBox="0 0 56 56" width="56" height="56"><circle cx="28" cy="28" r="26" fill="rgba(15,26,24,.88)" stroke="#2a8cff" stroke-width="2"/><polygon points="28,7 35,28 21,28" fill="#ff5a4d"/><polygon points="28,49 35,28 21,28" fill="#e8f2f0"/><circle cx="28" cy="28" r="3" fill="#0f1a18" stroke="#e8f2f0" stroke-width="1"/><text x="28" y="19" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="sans-serif" stroke="#0f1a18" stroke-width=".6" paint-order="stroke">N</text></svg></div><div class="cp-fix"></div></div><div class="cp-txt">點一下啟用</div>';
+    dial=box.querySelector('.cp-dial');txt=box.querySelector('.cp-txt');
+    L.DomEvent.disableClickPropagation(box);
+    box.onclick=()=>{on?stop():start()};
+    return box;
   };
   c.addTo(map);
 })();
